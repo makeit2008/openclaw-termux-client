@@ -69,6 +69,8 @@ openclaw-termux-client/
     gateway.c/h   网关地址与健康探测线程
     logbuf.c/h    线程安全日志环形缓冲
     theme.c/h     OpenClaw 深色主题
+    window_state.c/h 窗口位置、尺寸与最小尺寸约束
+  tests/          可重复执行的 C 单元测试
   tools/
     shot.c        抓取指定窗口内容为 PPM（验证渲染）
     xsend.c       向窗口投递点击/按键（验证事件链路）
@@ -95,11 +97,13 @@ openclaw-termux-client/
 - [x] x86_64 Linux 沙箱构建通过
 - [x] Termux/aarch64 真机重新编译、运行并截图复验（`d1047eb`，Android 24 / bionic）
 
-### 阶段 2：窗口外壳
-- [ ] 无边框窗口 + 自绘标题栏（标题、最小化、最大化、关闭）
-- [ ] 标题栏拖拽走 `BK_window_wm(win, "pos", ...)`
-- [ ] 记住窗口尺寸与位置（写 `~/.config/openclaw/native.json`）
-- [ ] 窗口最小尺寸约束 `minsize`
+### 阶段 2：窗口外壳（已完成）
+- [x] 无边框窗口 + 自绘标题栏（标题、最小化、最大化、关闭）
+- [x] 标题栏拖拽与双击最大化，走 `BK_window_wm`
+- [x] 右下角缩放握柄与最小尺寸约束 `minsize`
+- [x] 记住窗口尺寸与位置（写 `~/.config/openclaw/native.json`，原子保存）
+- [x] `window_state` 单元测试在 Linux 与 Termux 通过
+- [x] 真机验证拖动、缩放、最小化、最大化/还原、关闭和重启恢复
 
 ### 阶段 3：连接向导
 - [ ] 分步向导：欢迎 → 选本地/远程 → 填参数 → 连接中 → 完成

@@ -40,6 +40,7 @@ add_executable(openclaw-native
   src/gateway.c
   src/logbuf.c
   src/theme.c
+  src/window_state.c
 )
 
 target_include_directories(openclaw-native PRIVATE
@@ -52,4 +53,15 @@ target_link_libraries(openclaw-native PRIVATE bui_kit m pthread dl)
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(openclaw-native PRIVATE -Wall -Wextra)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(test_window_state
+    tests/test_window_state.c
+    src/window_state.c
+  )
+  target_include_directories(test_window_state PRIVATE src)
+  target_compile_definitions(test_window_state PRIVATE _POSIX_C_SOURCE=200809L)
+  add_test(NAME window_state COMMAND test_window_state)
 endif()

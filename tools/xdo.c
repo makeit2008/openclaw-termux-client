@@ -51,6 +51,27 @@ static void click_at(Display *dpy, Window w, int x, int y) {
   usleep(150000);
 }
 
+static void drag_at(Display *dpy, Window w, int x1, int y1, int x2, int y2) {
+  int sx = x1, sy = y1, ex = x2, ey = y2;
+  Window child;
+  Window root = RootWindow(dpy, DefaultScreen(dpy));
+  XTranslateCoordinates(dpy, w, root, x1, y1, &sx, &sy, &child);
+  XTranslateCoordinates(dpy, w, root, x2, y2, &ex, &ey, &child);
+  XTestFakeMotionEvent(dpy, -1, sx, sy, CurrentTime);
+  XTestFakeButtonEvent(dpy, 1, True, CurrentTime);
+  XFlush(dpy);
+  usleep(80000);
+  for (int i = 1; i <= 12; i++) {
+    XTestFakeMotionEvent(dpy, -1, sx + (ex - sx) * i / 12, sy + (ey - sy) * i / 12,
+                         CurrentTime);
+    XFlush(dpy);
+    usleep(25000);
+  }
+  XTestFakeButtonEvent(dpy, 1, False, CurrentTime);
+  XFlush(dpy);
+  usleep(150000);
+}
+
 /* ASCII：用 keysym 找到键码再按。 */
 static void type_ascii(Display *dpy, const char *s) {
   for (const char *p = s; *p; p++) {
@@ -97,17 +118,28 @@ static void type_unicode(Display *dpy, unsigned int codepoint) {
 int main(int argc, char **argv) {
   const char *winname = "OpenClaw";
   if (argc < 2) {
-    fprintf(stderr, "usage: xdo click X Y | xdo type TEXT | xdo utf8 CODEPOINT...\n");
+    fprintf(stderr, "usage: xdo click X Y | xdo drag X1 Y1 X2 Y2 | xdo type TEXT | xdo utf8 CODEPOINT...\n");
     return 1;
   }
   Display *dpy = XOpenDisplay(NULL);
   if (!dpy) { fprintf(stderr, "no display\n"); return 2; }
-  Window w = find_named(dpy, RootWindow(dpy, DefaultScreen(dpy)), winname, 4);
+  Window w = 0;
+  const char *envwin = getenv("XSEND_WIN");
+  if (envwin && *envwin) {
+    w = (Window)strtoul(envwin, NULL, 0);
+  }
+  if (!w) {
+    w = find_named(dpy, RootWindow(dpy, DefaultScreen(dpy)), winname, 4);
+  }
   if (!w) { fprintf(stderr, "window not found\n"); return 3; }
+  fprintf(stderr, "target 0x%lx\n", w);
   focus(dpy, w);
 
   if (strcmp(argv[1], "click") == 0 && argc >= 4) {
     click_at(dpy, w, atoi(argv[2]), atoi(argv[3]));
+  }
+  else if (strcmp(argv[1], "drag") == 0 && argc >= 6) {
+    drag_at(dpy, w, atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
   }
   else if (strcmp(argv[1], "abclick") == 0 && argc >= 4) {
     /* 绝对屏幕坐标，不经过窗口换算 */
