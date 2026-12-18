@@ -151,12 +151,18 @@ int oc_process_run(char *const argv[], OCProcessLineFn on_line,
   }
 
   int cancelled = 0;
+  int cancel_ticks = 0;
   while (streams[0].fd >= 0 || streams[1].fd >= 0) {
     if (!cancelled && should_cancel && should_cancel(userdata)) {
       cancelled = 1;
-      if (kill(-pid, SIGTERM) != 0) {
-        kill(pid, SIGTERM);
-      }
+    }
+    if (cancelled) {
+      /* The first SIGTERM can precede a shell spawning its next command. Keep
+       * covering the group until every writer closes, then escalate. */
+      int signal = cancel_ticks >= 5 ? SIGKILL : SIGTERM;
+      kill(-pid, signal);
+      kill(pid, signal);
+      cancel_ticks++;
     }
 
     struct pollfd fds[2];

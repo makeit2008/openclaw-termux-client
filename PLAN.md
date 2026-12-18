@@ -72,7 +72,7 @@ openclaw-termux-client/
     process.c/h   子进程、双路流式日志与进程组取消
     runtime.c/h   CLI 探测、安装/修复、更新与后台状态
     runtime_ui.c/h 运行时控制与可滚动日志面板
-    ssh.c/h       临时 SSH 建连错误分类
+    ssh.c/h       SSH 本地转发、临时故障有限重试与断开清理
     theme.c/h     OpenClaw 深色主题
     window_state.c/h 窗口位置、尺寸与最小尺寸约束
   tests/          可重复执行的 C 单元测试
@@ -123,9 +123,10 @@ openclaw-termux-client/
 - [x] Release channel 下拉（stable / beta / dev，对应 latest / beta / main）
 - [x] 安装按钮：拉起官方安装器或 CLI，stdout/stderr 双路流式日志
 - [x] 进度与失败重试；已有安装时按钮变为「修复」，安装后重新验证 CLI
-- [x] 安装完成后保留状态面板；Linux 与 Termux 六项测试、真机失败路径验证通过
+- [x] 安装完成后保留状态面板；Linux 与 Termux 七项测试、真机失败路径验证通过
 
 ### 阶段 5：主面板与发现
+- [x] SSH 本地端口转发、严格主机密钥、临时故障三次内重试与关闭清理
 - [ ] 状态面板：状态点、标题、描述、activity 行
 - [ ] 主操作按钮（按状态切换：安装 / 启动 / 重试 / 断开）
 - [ ] 附近网关扫描（mDNS 或 CLI 的发现接口）→ 列表可点选

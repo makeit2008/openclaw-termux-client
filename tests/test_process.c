@@ -2,6 +2,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "process.h"
 
@@ -78,7 +79,13 @@ int main(void)
 
   memset(&capture, 0, sizeof(capture));
   char *blocking[] = {OC_TEST_SHELL, "-c", "echo started; sleep 30", NULL};
+  struct timespec before, after;
+  CHECK(clock_gettime(CLOCK_MONOTONIC, &before) == 0);
   CHECK(oc_process_run(blocking, capture_line, should_cancel, &capture) == 128 + SIGTERM);
+  CHECK(clock_gettime(CLOCK_MONOTONIC, &after) == 0);
+  double elapsed = (double)(after.tv_sec - before.tv_sec) +
+                   (double)(after.tv_nsec - before.tv_nsec) / 1000000000.0;
+  CHECK(elapsed < 5.0);
 
   puts("process: all tests passed");
   return 0;

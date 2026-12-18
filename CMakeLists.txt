@@ -43,6 +43,7 @@ add_executable(openclaw-native
   src/process.c
   src/runtime.c
   src/runtime_ui.c
+  src/ssh.c
   src/theme.c
   src/window_state.c
 )
@@ -117,8 +118,26 @@ if(BUILD_TESTING)
   add_executable(test_ssh
     tests/test_ssh.c
     src/ssh.c
+    src/process.c
+    src/logbuf.c
+    src/connection.c
   )
   target_include_directories(test_ssh PRIVATE src)
+  target_compile_definitions(test_ssh PRIVATE _POSIX_C_SOURCE=200809L)
   target_compile_options(test_ssh PRIVATE -Wall -Wextra)
+  target_link_libraries(test_ssh PRIVATE pthread)
   add_test(NAME ssh COMMAND test_ssh)
+
+  add_executable(test_ssh_tunnel
+    tests/test_ssh_tunnel.c
+    src/ssh.c
+    src/process.c
+    src/logbuf.c
+    src/connection.c
+  )
+  target_include_directories(test_ssh_tunnel PRIVATE src)
+  target_compile_definitions(test_ssh_tunnel PRIVATE _POSIX_C_SOURCE=200809L)
+  target_compile_options(test_ssh_tunnel PRIVATE -Wall -Wextra)
+  target_link_libraries(test_ssh_tunnel PRIVATE pthread)
+  add_test(NAME ssh_tunnel COMMAND test_ssh_tunnel)
 endif()

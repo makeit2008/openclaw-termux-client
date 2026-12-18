@@ -11,6 +11,7 @@
 #include "gateway.h"
 #include "logbuf.h"
 #include "runtime_ui.h"
+#include "ssh.h"
 #include "theme.h"
 #include "ui.h"
 #include "window_state.h"
@@ -121,7 +122,9 @@ static int probe_supported(void)
 {
   return g_connection.mode == OC_CONNECTION_LOCAL ||
          (g_connection.transport == OC_TRANSPORT_DIRECT &&
-          strncmp(g_connection.url, "ws://", 5) == 0);
+          strncmp(g_connection.url, "ws://", 5) == 0) ||
+         (g_connection.mode == OC_CONNECTION_REMOTE &&
+          g_connection.transport == OC_TRANSPORT_SSH);
 }
 
 static void configure_probe(void)
@@ -130,6 +133,17 @@ static void configure_probe(void)
     return;
   }
   char address[600];
+  if (g_connection.mode == OC_CONNECTION_REMOTE &&
+      g_connection.transport == OC_TRANSPORT_SSH) {
+    oc_ssh_stop();
+    if (oc_ssh_start(g_connection.ssh_target, g_connection.remote_port) == 0) {
+      OCSSHSnapshot snapshot;
+      oc_ssh_snapshot(&snapshot);
+      snprintf(address, sizeof(address), "127.0.0.1:%d", snapshot.local_port);
+      oc_gw_set_address(address);
+    }
+    return;
+  }
   if (oc_connection_display_address(&g_connection, address, sizeof(address)) == 0) {
     oc_gw_set_address(address);
   }
@@ -200,6 +214,7 @@ static int on_window_close(void *data, BKWindow *win)
   (void)data;
   (void)win;
   capture_window_state();
+  oc_ssh_stop();
   oc_runtime_shutdown();
   clear_secret();
   return 1;
@@ -263,6 +278,46 @@ static void refresh_status(void)
   snprintf(description, sizeof(description), "%s · %s",
            g_connection.mode == OC_CONNECTION_LOCAL ? "本机网关" : "远程网关", address);
   set_text(g_panel_description, description);
+
+  if (g_connection.mode == OC_CONNECTION_REMOTE &&
+      g_connection.transport == OC_TRANSPORT_SSH) {
+    OCSSHSnapshot ssh;
+    oc_ssh_snapshot(&ssh);
+    if (ssh.active) {
+      snprintf(description, sizeof(description), "SSH 本地转发：127.0.0.1:%d → 远程端口 %d",
+               ssh.local_port, g_connection.remote_port);
+      set_text(g_panel_description, description);
+    }
+    const int health = oc_gw_health();
+    const int ready = oc_gw_ready();
+    if (ssh.active && health == 1 && ready == 1) {
+      set_text(g_status_label, "● SSH 网关已就绪");
+      set_text(g_panel_eyebrow, "SSH GATEWAY READY");
+      set_text(g_panel_title, "OpenClaw 已通过 SSH 连接");
+      set_text(g_panel_activity, "本地转发的健康与就绪检查均通过；聊天安全会话尚未建立");
+    }
+    else if (ssh.active) {
+      set_text(g_status_label, "◌ SSH 隧道已启动");
+      set_text(g_panel_eyebrow, "SSH CONNECTING");
+      set_text(g_panel_title, "正在检查 SSH 本地转发");
+      set_text(g_panel_activity, health == 1 ? "网关已响应，正在等待就绪状态"
+                                             : "SSH 进程运行中，等待网关健康检查通过");
+    }
+    else if (ssh.phase == OC_SSH_FAILED) {
+      set_text(g_status_label, "○ SSH 连接失败");
+      set_text(g_panel_eyebrow, "SSH CONNECTION FAILED");
+      set_text(g_panel_title, "无法建立 SSH 隧道");
+      set_text(g_panel_activity, ssh.detail);
+    }
+    else {
+      set_text(g_status_label, "○ SSH 隧道未启动");
+      set_text(g_panel_eyebrow, "SSH DISCONNECTED");
+      set_text(g_panel_title, "启动 SSH 隧道以连接网关");
+      set_text(g_panel_activity, ssh.detail);
+    }
+    set_text(g_panel_primary, ssh.active ? "重新检查" : "重试 SSH");
+    return;
+  }
 
   if (!probe_supported()) {
     set_text(g_status_label, "○ 安全会话尚未建立");
@@ -498,7 +553,16 @@ static void on_event(void *data, BKNode *node, int kind, void *ref, double a, do
       }
     }
     else if (node == g_panel_primary) {
-      if (probe_supported()) {
+      if (g_connection.mode == OC_CONNECTION_REMOTE &&
+          g_connection.transport == OC_TRANSPORT_SSH) {
+        OCSSHSnapshot snapshot;
+        oc_ssh_snapshot(&snapshot);
+        if (!snapshot.active) {
+          configure_probe();
+        }
+        refresh_status();
+      }
+      else if (probe_supported()) {
         refresh_status();
       }
       else {
@@ -687,6 +751,7 @@ int main(int argc, char **argv)
   g_saved_state = g_window_state;
   oc_connection_load(&g_connection);
   oc_runtime_init();
+  oc_ssh_init();
   oc_theme_apply();
   const int has_cjk = oc_font_load_cjk();
   BK_set_font_size(11.0f);
@@ -737,6 +802,7 @@ int main(int argc, char **argv)
   BK_window_timer(g_win, 500);
   BK_window_run();
 
+  oc_ssh_stop();
   oc_runtime_shutdown();
   clear_secret();
   BK_window_free(g_win);
