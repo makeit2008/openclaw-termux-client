@@ -8,7 +8,7 @@
 - `apps/linux/ui` 是 5293 行 HTML/CSS/JS，跑在 Tauri 的 WebKitGTK 里；Termux 上要靠大量补丁才能编出
   464 MB 的 debug 二进制，启动后还要处理 DMABUF/沙箱/合成器一堆环境变量。
 - 阶段 0 的单体原型已经在 Termux 上跑通：编译、窗口显示、中文、按钮事件与切页均已验证。
-- 当前阶段 1 已按模块拆分，并在 x86_64 Linux 沙箱构建通过；拆分后的版本仍需在 Termux/aarch64 真机复验。
+- 阶段 1 已按模块拆分，x86_64 Linux 沙箱与 Termux/aarch64 真机均构建通过；真机已验证中文渲染、聊天/设置双向切页和网关未连接状态。
 
 ## 2. 架构决策
 
@@ -87,13 +87,13 @@ openclaw-termux-client/
 - [x] 标签页切换（用增删节点实现，`visible` 不参与布局）
 - [x] 按钮点击 → 事件回调 → 切页，截图验证
 
-### 阶段 1：工程骨架
+### 阶段 1：工程骨架（已完成）
 - [x] 拆分入口、布局、字体、网关、日志与主题模块，加 `CMakeLists.txt`（`add_subdirectory` BUI）
 - [x] 统一日志环形缓冲 `logbuf.c`，供安装日志和桥接日志复用
 - [x] 主题：对齐原 `theme.css` 的色板（用 JSON 主题加载器展开 BUI 调色板别名）
 - [x] 去掉 `OC_DEBUG`，改成 `--verbose` / `-v` 参数
 - [x] x86_64 Linux 沙箱构建通过
-- [ ] Termux/aarch64 真机重新编译、运行并截图复验
+- [x] Termux/aarch64 真机重新编译、运行并截图复验（`d1047eb`，Android 24 / bionic）
 
 ### 阶段 2：窗口外壳
 - [ ] 无边框窗口 + 自绘标题栏（标题、最小化、最大化、关闭）
