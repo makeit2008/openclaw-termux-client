@@ -40,6 +40,9 @@ add_executable(openclaw-native
   src/connection.c
   src/gateway.c
   src/logbuf.c
+  src/process.c
+  src/runtime.c
+  src/runtime_ui.c
   src/theme.c
   src/window_state.c
 )
@@ -78,6 +81,8 @@ if(BUILD_TESTING)
   add_executable(test_ui
     tests/test_ui.c
     src/ui.c
+    src/runtime_ui.c
+    src/logbuf.c
   )
   target_include_directories(test_ui PRIVATE
     src
@@ -87,4 +92,33 @@ if(BUILD_TESTING)
   )
   target_link_libraries(test_ui PRIVATE bui_kit m pthread dl)
   add_test(NAME ui COMMAND test_ui)
+
+  add_executable(test_process
+    tests/test_process.c
+    src/process.c
+  )
+  target_include_directories(test_process PRIVATE src)
+  target_compile_definitions(test_process PRIVATE _POSIX_C_SOURCE=200809L)
+  target_compile_options(test_process PRIVATE -Wall -Wextra)
+  add_test(NAME process COMMAND test_process)
+
+  add_executable(test_runtime
+    tests/test_runtime.c
+    src/runtime.c
+    src/process.c
+    src/logbuf.c
+  )
+  target_include_directories(test_runtime PRIVATE src)
+  target_compile_definitions(test_runtime PRIVATE _POSIX_C_SOURCE=200809L)
+  target_compile_options(test_runtime PRIVATE -Wall -Wextra)
+  target_link_libraries(test_runtime PRIVATE pthread)
+  add_test(NAME runtime COMMAND test_runtime)
+
+  add_executable(test_ssh
+    tests/test_ssh.c
+    src/ssh.c
+  )
+  target_include_directories(test_ssh PRIVATE src)
+  target_compile_options(test_ssh PRIVATE -Wall -Wextra)
+  add_test(NAME ssh COMMAND test_ssh)
 endif()

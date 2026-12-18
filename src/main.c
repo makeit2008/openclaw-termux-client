@@ -10,6 +10,7 @@
 #include "font.h"
 #include "gateway.h"
 #include "logbuf.h"
+#include "runtime_ui.h"
 #include "theme.h"
 #include "ui.h"
 #include "window_state.h"
@@ -73,6 +74,7 @@ static BKNode *g_chat_col;
 static BKNode *g_input;
 static BKNode *g_send;
 
+static OCRuntimeUI g_runtime_ui;
 static OCConnectionConfig g_connection;
 static OCConnectionConfig g_draft;
 static char g_credential[OC_CREDENTIAL_MAX];
@@ -198,6 +200,7 @@ static int on_window_close(void *data, BKWindow *win)
   (void)data;
   (void)win;
   capture_window_state();
+  oc_runtime_shutdown();
   clear_secret();
   return 1;
 }
@@ -485,6 +488,15 @@ static void on_event(void *data, BKNode *node, int kind, void *ref, double a, do
       show_page(g_connection.configured ? g_page_panel : g_page_welcome);
       refresh_status();
     }
+    else if (node == g_runtime_ui.install || node == g_runtime_ui.update) {
+      OCRuntimeAction action = node == g_runtime_ui.install ? OC_RUNTIME_INSTALL : OC_RUNTIME_UPDATE;
+      OCInstallChannel channel = (OCInstallChannel)BK_get_num(g_runtime_ui.channel, "value");
+      if (oc_runtime_start(action, channel) == 0) {
+        OCRuntimeSnapshot snapshot;
+        oc_runtime_snapshot(&snapshot);
+        oc_runtime_ui_sync(&g_runtime_ui, &snapshot);
+      }
+    }
     else if (node == g_panel_primary) {
       if (probe_supported()) {
         refresh_status();
@@ -501,6 +513,7 @@ static void on_event(void *data, BKNode *node, int kind, void *ref, double a, do
     }
     else if (node == g_close) {
       capture_window_state();
+      oc_runtime_shutdown();
       clear_secret();
       BK_window_close(g_win);
     }
@@ -521,6 +534,9 @@ static void on_timer(void *data, BKWindow *win, int id)
   (void)data;
   (void)id;
   refresh_status();
+  OCRuntimeSnapshot snapshot;
+  oc_runtime_snapshot(&snapshot);
+  oc_runtime_ui_sync(&g_runtime_ui, &snapshot);
   capture_window_state();
   BK_window_timer(win, 1000);
 }
@@ -606,8 +622,7 @@ static void build_panel(void)
   g_panel_primary = oc_pack(actions, oc_button("重新检查", 130), SIDE_LEFT, 0, 0);
   g_panel_edit = oc_pack(actions, oc_button("编辑连接", 130), SIDE_LEFT, 0, 0);
   g_panel_chat = oc_pack(actions, oc_button("打开聊天", 130), SIDE_LEFT, 0, 0);
-  oc_pack(g_page_panel, oc_label("运行时安装、日志和更新将由本机 CLI 执行。"),
-          SIDE_TOP, 0, FILL_X);
+  oc_runtime_ui_build(&g_runtime_ui, g_page_panel);
 }
 
 static void build_chat(void)
@@ -671,6 +686,7 @@ int main(int argc, char **argv)
   const int restored = oc_window_state_load(&g_window_state);
   g_saved_state = g_window_state;
   oc_connection_load(&g_connection);
+  oc_runtime_init();
   oc_theme_apply();
   const int has_cjk = oc_font_load_cjk();
   BK_set_font_size(11.0f);
@@ -705,6 +721,11 @@ int main(int argc, char **argv)
     BK_window_wm(g_win, "pos", g_window_state.x, g_window_state.y);
   }
 
+  oc_runtime_start(OC_RUNTIME_DETECT, OC_CHANNEL_STABLE);
+  OCRuntimeSnapshot runtime_snapshot;
+  oc_runtime_snapshot(&runtime_snapshot);
+  oc_runtime_ui_sync(&g_runtime_ui, &runtime_snapshot);
+
   BKWindowCallbacks cb = {0};
   cb.on_timer = on_timer;
   cb.on_close = on_window_close;
@@ -716,6 +737,7 @@ int main(int argc, char **argv)
   BK_window_timer(g_win, 500);
   BK_window_run();
 
+  oc_runtime_shutdown();
   clear_secret();
   BK_window_free(g_win);
   BK_context_free(ctx);

@@ -69,6 +69,10 @@ openclaw-termux-client/
     gateway.c/h   网关地址与健康探测线程
     connection.c/h 连接校验、非敏感配置持久化与端口解析
     logbuf.c/h    线程安全日志环形缓冲
+    process.c/h   子进程、双路流式日志与进程组取消
+    runtime.c/h   CLI 探测、安装/修复、更新与后台状态
+    runtime_ui.c/h 运行时控制与可滚动日志面板
+    ssh.c/h       临时 SSH 建连错误分类
     theme.c/h     OpenClaw 深色主题
     window_state.c/h 窗口位置、尺寸与最小尺寸约束
   tests/          可重复执行的 C 单元测试
@@ -115,11 +119,11 @@ openclaw-termux-client/
 - [x] 非敏感配置原子保存与重启恢复；token/password 只留在进程内存
 - [x] `connection` / `ui` 单元测试与 Termux 真机交互验证
 
-### 阶段 4：安装运行时
-- [ ] Release channel 下拉（stable / beta / nightly，取现有 channel 常量）
-- [ ] 安装按钮：拉起 CLI，日志面板流式显示
-- [ ] 进度与失败重试；已有安装时按钮变为「修复」
-- [ ] 安装完成后自动进入状态面板
+### 阶段 4：安装运行时（已完成）
+- [x] Release channel 下拉（stable / beta / dev，对应 latest / beta / main）
+- [x] 安装按钮：拉起官方安装器或 CLI，stdout/stderr 双路流式日志
+- [x] 进度与失败重试；已有安装时按钮变为「修复」，安装后重新验证 CLI
+- [x] 安装完成后保留状态面板；Linux 与 Termux 六项测试、真机失败路径验证通过
 
 ### 阶段 5：主面板与发现
 - [ ] 状态面板：状态点、标题、描述、activity 行
