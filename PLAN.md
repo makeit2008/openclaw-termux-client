@@ -67,6 +67,7 @@ openclaw-termux-client/
     ui.c/h        pack 布局与控件工厂
     font.c/h      Android/Termux 中文字体加载
     gateway.c/h   网关地址与健康探测线程
+    connection.c/h 连接校验、非敏感配置持久化与端口解析
     logbuf.c/h    线程安全日志环形缓冲
     theme.c/h     OpenClaw 深色主题
     window_state.c/h 窗口位置、尺寸与最小尺寸约束
@@ -105,12 +106,14 @@ openclaw-termux-client/
 - [x] `window_state` 单元测试在 Linux 与 Termux 通过
 - [x] 真机验证拖动、缩放、最小化、最大化/还原、关闭和重启恢复
 
-### 阶段 3：连接向导
-- [ ] 分步向导：欢迎 → 选本地/远程 → 填参数 → 连接中 → 完成
-- [ ] 本地：仅显示将使用的端口
-- [ ] 远程：URL / SSH 两种传输 + token / 密码两种认证
-- [ ] 输入校验（地址格式、端口范围），错误就地提示
-- [ ] 页脚显示 mode（local/remote）与 runtime flavor
+### 阶段 3：连接向导（已完成）
+- [x] 分步向导：欢迎 → 选本地/远程 → 填参数 → 状态面板
+- [x] 本地：仅显示将使用的端口
+- [x] 远程：URL / SSH 两种传输 + token / 密码两种认证
+- [x] 输入校验（地址格式、端口范围与整数溢出），错误就地提示
+- [x] 页脚显示 mode（local/remote）与 runtime flavor
+- [x] 非敏感配置原子保存与重启恢复；token/password 只留在进程内存
+- [x] `connection` / `ui` 单元测试与 Termux 真机交互验证
 
 ### 阶段 4：安装运行时
 - [ ] Release channel 下拉（stable / beta / nightly，取现有 channel 常量）

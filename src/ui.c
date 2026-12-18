@@ -1,14 +1,19 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "ui.h"
 
-BKNode *oc_pack(BKNode *parent, BKNode *child, int side, int expand, int fill)
+BKNode *oc_pack_at(BKNode *parent, BKNode *child, int index, int side, int expand, int fill)
 {
-  BK_node_add(parent, child, -1);
+  BK_node_add(parent, child, index);
   BK_geom_set_manager(child, BK_GEOM_PACK);
   BK_geom_set(child, "side", side);
   BK_geom_set(child, "expand", expand);
   BK_geom_set(child, "fill", fill);
   return child;
+}
+
+BKNode *oc_pack(BKNode *parent, BKNode *child, int side, int expand, int fill)
+{
+  return oc_pack_at(parent, child, -1, side, expand, fill);
 }
 
 BKNode *oc_label(const char *text)

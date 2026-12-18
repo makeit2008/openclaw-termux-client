@@ -20,6 +20,7 @@
 
 /* 加入父节点并设置 pack 布局。 */
 BKNode *oc_pack(BKNode *parent, BKNode *child, int side, int expand, int fill);
+BKNode *oc_pack_at(BKNode *parent, BKNode *child, int index, int side, int expand, int fill);
 
 BKNode *oc_label(const char *text);
 BKNode *oc_button(const char *text, int width);

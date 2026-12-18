@@ -37,6 +37,7 @@ add_executable(openclaw-native
   src/main.c
   src/ui.c
   src/font.c
+  src/connection.c
   src/gateway.c
   src/logbuf.c
   src/theme.c
@@ -64,4 +65,26 @@ if(BUILD_TESTING)
   target_include_directories(test_window_state PRIVATE src)
   target_compile_definitions(test_window_state PRIVATE _POSIX_C_SOURCE=200809L)
   add_test(NAME window_state COMMAND test_window_state)
+
+  add_executable(test_connection
+    tests/test_connection.c
+    src/connection.c
+  )
+  target_include_directories(test_connection PRIVATE src)
+  target_compile_definitions(test_connection PRIVATE _POSIX_C_SOURCE=200809L)
+  target_compile_options(test_connection PRIVATE -Wall -Wextra)
+  add_test(NAME connection COMMAND test_connection)
+
+  add_executable(test_ui
+    tests/test_ui.c
+    src/ui.c
+  )
+  target_include_directories(test_ui PRIVATE
+    src
+    "${BUI_SOURCE_DIR}/kit"
+    "${BUI_SOURCE_DIR}/kit/intern"
+    "${BUI_SOURCE_DIR}/GPU"
+  )
+  target_link_libraries(test_ui PRIVATE bui_kit m pthread dl)
+  add_test(NAME ui COMMAND test_ui)
 endif()
